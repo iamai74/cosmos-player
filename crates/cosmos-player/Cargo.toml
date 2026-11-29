@@ -1,0 +1,8 @@
+[package]
+name = "cosmos-player"
+version = "0.1.0"
+edition = "2024"
+description = "Cross-platform media playback engine"
+license = "MIT"
+
+[dependencies]
