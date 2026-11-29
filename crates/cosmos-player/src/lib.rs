@@ -11,12 +11,4 @@ mod tests {
         let result = add(2, 2);
         assert_eq!(result, 4);
     }
-    #[test]
-    fn test_initialization() {
-        assert_eq!(2 + 2, 5);
-    }
-}
-
-pub fn initialize() {
-    println!("CosmosPlayer initialized");
 }
