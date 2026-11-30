@@ -6,3 +6,9 @@ description = "Cross-platform media playback engine"
 license = "MIT"
 
 [dependencies]
+
+[lints]
+workspace = true
+
+[features]
+default = []
