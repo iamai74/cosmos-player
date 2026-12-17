@@ -79,10 +79,10 @@ pub enum PropertyValue {
 
 /// Player capabilities structure
 ///
-/// `revision: 0` and `backend: None` per §112 (initial revision is 0).
+/// `revision: 0` and `backend: None` per §7.5 (initial revision is 0).
 /// Capability fields are TBD per §7.5 — do not invent them.
 ///
-/// See §7.5, §112, §14.2 of the architecture specification.
+/// See §7.5, §14.2 of the architecture specification.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerCapabilities {
     /// Capability revision number
@@ -140,36 +140,53 @@ pub enum UnsupportedReason {
 
 /// Backend identifier (wraps String)
 ///
+/// The field is private (D-06, §11) and there is no public constructor
+/// (D-08). Values are created internally by the backend machinery.
+///
+/// There is no `Display` impl (D-09): `BackendId` is not externally
+/// constructible and the specification does not list one for it.
+///
 /// See §2.4 of the architecture specification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackendId(String);
 
-impl BackendId {
-    /// Creates a new `BackendId`
-    pub fn new(id: impl Into<String>) -> Self {
-        Self(id.into())
-    }
-}
-
-impl Display for BackendId {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
 /// Backend information
+///
+/// Fields are private with read-only getters (D-08, §1.2).
 ///
 /// See §2.4 of the architecture specification.
 #[derive(Debug, Clone)]
 pub struct BackendInfo {
     /// Backend identifier
-    pub id: BackendId,
+    id: BackendId,
     /// Backend name
-    pub name: String,
+    name: String,
     /// Backend kind (e.g., "decoder", "audio", "video")
-    pub kind: String,
+    kind: String,
     /// Backend version
-    pub version: BackendVersion,
+    version: BackendVersion,
+}
+
+impl BackendInfo {
+    /// Returns the backend identifier
+    pub fn id(&self) -> &BackendId {
+        &self.id
+    }
+
+    /// Returns the backend name
+    pub fn name(&self) -> &String {
+        &self.name
+    }
+
+    /// Returns the backend kind
+    pub fn kind(&self) -> &String {
+        &self.kind
+    }
+
+    /// Returns the backend version
+    pub fn version(&self) -> &BackendVersion {
+        &self.version
+    }
 }
 
 /// Backend version
@@ -367,9 +384,11 @@ mod tests {
 
     #[test]
     fn test_backend_id_creation() {
-        // D-06: field is private, `BackendId::new` remains the construction path.
-        let id = BackendId::new("backend-1");
-        assert_eq!(format!("{id}"), "backend-1");
+        // D-06: field is private. There is no public constructor (D-08); the
+        // only construction path is in-crate tuple syntax. D-09: no Display
+        // impl — the value is only compared, never formatted.
+        let id = BackendId("backend-1".to_string());
+        assert_eq!(id, BackendId("backend-1".to_string()));
     }
 
     #[test]
@@ -383,16 +402,15 @@ mod tests {
         };
 
         let info = BackendInfo {
-            id: BackendId::new("decoder-backend"),
+            id: BackendId("decoder-backend".to_string()),
             name: "Decoder Backend".into(),
             kind: "decoder".into(),
             version,
         };
 
-        assert_eq!(format!("{}", info.id), "decoder-backend");
-        assert_eq!(info.name, "Decoder Backend");
-        assert_eq!(info.kind, "decoder");
-        assert_eq!(info.version.major, 1);
+        assert_eq!(info.name(), "Decoder Backend");
+        assert_eq!(info.kind(), "decoder");
+        assert_eq!(info.version().major, 1);
     }
 
     #[test]

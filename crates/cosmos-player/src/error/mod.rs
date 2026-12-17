@@ -37,6 +37,12 @@ impl Platform {
     }
 }
 
+impl Display for Platform {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
 /// Errors that occur during command admission (synchronous command validation).
 ///
 /// These errors are distinct from `PlayerError` and `OperationError`.
@@ -267,14 +273,14 @@ impl Error for OperationError {
 /// Errors related to HTTP header parsing and validation.
 ///
 /// Used by `MediaSource::with_header` in C0-05.
-/// The exact signature is an open question (§14.2 of spec).
+/// Per decision D-03 (`docs/implementation/C0-Review-Decisions.md`), the
+/// approved C0 minimal variants are `InvalidName` and `InvalidValue`; the
+/// enum remains `#[non_exhaustive]` for future extension.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum HeaderError {
     /// Header name is not a valid RFC 7230 token (including an empty name)
     InvalidName(String),
-    /// Header parsing failed
-    ParseFailed(String),
     /// Header value is invalid
     InvalidValue(String),
 }
@@ -284,9 +290,6 @@ impl Display for HeaderError {
         match self {
             HeaderError::InvalidName(msg) => {
                 write!(f, "Header error: invalid name - {}", msg)
-            }
-            HeaderError::ParseFailed(msg) => {
-                write!(f, "Header error: parse failed - {}", msg)
             }
             HeaderError::InvalidValue(msg) => {
                 write!(f, "Header error: invalid value - {}", msg)
@@ -338,7 +341,6 @@ mod tests {
 
         // Test HeaderError variants
         let _ = HeaderError::InvalidName("test".to_string());
-        let _ = HeaderError::ParseFailed("test".to_string());
         let _ = HeaderError::InvalidValue("test".to_string());
     }
 
@@ -355,12 +357,20 @@ mod tests {
         assert!(!format!("{}", CommandError::Shutdown).is_empty());
         assert!(!format!("{}", PlayerCreationError::InvalidConfig).is_empty());
         assert!(!format!("{}", PlayerError::Source).is_empty());
-        // TimeoutScope and Platform do not implement Display in the current API;
-        // their Debug output is still non-empty.
+        // TimeoutScope does not implement Display in the current API;
+        // its Debug output is still non-empty.
         assert!(!format!("{:?}", TimeoutScope::Connect).is_empty());
-        assert!(!format!("{:?}", Platform::MacOS).is_empty());
+        // Platform: Display uses stable lowercase values matching as_str();
+        // Debug keeps the standard variant names.
+        assert_eq!(format!("{}", Platform::MacOS), "macos");
+        assert_eq!(format!("{}", Platform::IOS), "ios");
+        assert_eq!(format!("{}", Platform::TvOS), "tvos");
+        assert_eq!(format!("{}", Platform::Unknown), "unknown");
+        assert_eq!(format!("{:?}", Platform::MacOS), "MacOS");
+        assert_eq!(format!("{:?}", Platform::IOS), "IOS");
+        assert_eq!(format!("{:?}", Platform::TvOS), "TvOS");
+        assert_eq!(format!("{:?}", Platform::Unknown), "Unknown");
         assert!(!format!("{}", HeaderError::InvalidName("x".to_string())).is_empty());
-        assert!(!format!("{}", HeaderError::ParseFailed("x".to_string())).is_empty());
         assert!(!format!("{}", HeaderError::InvalidValue("x".to_string())).is_empty());
     }
 

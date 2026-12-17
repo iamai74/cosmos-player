@@ -82,20 +82,11 @@ mod tests {
         let _ = CapabilityStatus::Supported;
         let _ = CapabilityStatus::Unsupported(UnsupportedReason::NotSupported);
         let _ = UnknownReason::NotYetInitialized;
-        let backend_id = BackendId::new("test");
-        assert_eq!(backend_id.to_string(), "test");
-        let _ = BackendInfo {
-            id: BackendId::new("test"),
-            name: "test".into(),
-            kind: "test".into(),
-            version: BackendVersion {
-                major: 0,
-                minor: 0,
-                patch: 0,
-                prerelease: None,
-                build_id: None,
-            },
-        };
+        // Backend types: private fields, no public constructors (D-06 / D-08);
+        // name references only.
+        assert_send_sync::<BackendId>();
+        assert_send_sync::<BackendInfo>();
+        assert_send_sync::<BackendVersion>();
         let _ = PlayerEvent::PlaybackEnded;
         let _ = OperationResult::Completed;
         // Source and metadata types.

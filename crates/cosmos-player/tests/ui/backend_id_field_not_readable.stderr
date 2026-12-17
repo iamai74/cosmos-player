@@ -1,0 +1,5 @@
+error[E0616]: field `0` of struct `BackendId` is private
+ --> tests/ui/backend_id_field_not_readable.rs:7:20
+  |
+7 |         let _ = id.0;
+  |                    ^ private field

@@ -10,7 +10,3 @@ note: constructor is not visible here due to private fields
   |
   | pub struct BackendId(String);
   |                      ^^^^^^ private field
-help: you might have meant to use the `new` associated function
-  |
-4 |     let id = cosmos_player::BackendId::new("test".to_string());
-  |                                      +++++

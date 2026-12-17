@@ -20,7 +20,6 @@ use crate::error::PlayerCreationError;
 ///
 /// See §9.4 of the architecture specification for detailed requirements.
 #[derive(Debug, Clone)]
-#[allow(dead_code, unreachable_pub)] // Used in C1 via Player::new
 pub struct PlayerConfig {
     /// Maximum number of retry attempts for failed HTTP requests.
     ///
@@ -176,7 +175,7 @@ impl PlayerConfig {
     /// Validation rules (per §9.4):
     /// - All `Duration` fields must be greater than `Duration::ZERO`
     /// - `max_parallel_http_requests` must be greater than 0
-    /// - `max_parallel_native_calls` must be greater than 0 (per §8.85)
+    /// - `max_parallel_native_calls` must be greater than 0 (per §8.5)
     /// - `max_attempts` can be any `usize` (0 disables retry)
     ///
     /// No auto-correction or default substitution is performed for invalid values.
@@ -184,7 +183,6 @@ impl PlayerConfig {
     /// This is called by `Player::new` at creation time (C1). External callers
     /// may also call it to validate a configuration before passing it to
     /// `Player::new`.
-    #[allow(dead_code, unreachable_pub)] // Used in C1
     pub fn validate(&self) -> Result<(), PlayerCreationError> {
         // Validate all Duration fields must be > ZERO
         if self.retry_delay.is_zero() {

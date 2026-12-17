@@ -12,8 +12,10 @@ use crate::types::OperationResult;
 /// Unique public identifier for an accepted operation.
 ///
 /// Backed by a UUID v4; the canonical string format is the UUID itself.
-/// The internal generation mechanism stays private — there is no public
-/// constructor. See §8.2, §11, §17 of the architecture specification.
+/// `Display` is kept (D-09) so operation IDs can be used for correlation in
+/// logs and events. The internal generation mechanism stays private — there
+/// is no public constructor. See §8.2, §11, §17 of the architecture
+/// specification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct OperationId(Uuid);
 
@@ -108,6 +110,16 @@ mod tests {
         let id = OperationId::new();
         let id_copy = id;
         assert_eq!(id, id_copy);
+    }
+
+    #[test]
+    fn test_operation_id_display() {
+        // D-09: `Display for OperationId` is kept; the formatted string must
+        // be the underlying UUID itself and round-trip through UUID parsing.
+        let id = OperationId::new();
+        let s = format!("{id}");
+        assert_eq!(s, id.as_uuid().to_string());
+        assert!(Uuid::parse_str(&s).is_ok());
     }
 
     #[test]
