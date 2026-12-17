@@ -3,6 +3,7 @@
 // See docs/Architecture/CosmosPlayer_Architecture_and_API.md sections §3.1, §3.2, §10.1, §11
 
 use std::collections::BTreeMap;
+use std::fmt::{self, Debug, Formatter};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -29,7 +30,7 @@ pub enum MediaLocation {
 /// HTTP headers. Fields are private; use builder methods to construct.
 ///
 /// See §3.1, §3.2 of the architecture specification.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct MediaSource {
     /// Media location (private)
     location: MediaLocation,
@@ -38,6 +39,16 @@ pub struct MediaSource {
     /// Keyed by the lowercased header name; the value stores the original
     /// name casing and the header value.
     headers: BTreeMap<String, (String, String)>,
+}
+
+impl Debug for MediaSource {
+    /// Formats the source without exposing header values (§8.2 redaction).
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MediaSource")
+            .field("location", &self.location)
+            .field("header_count", &self.headers.len())
+            .finish()
+    }
 }
 
 impl PartialEq for MediaSource {
@@ -184,7 +195,8 @@ fn is_invalid_value_char(c: char) -> bool {
 /// Media metadata extracted from source or provided externally
 ///
 /// Contains title, artist, album, and other metadata fields.
-/// All fields are public as per §10.1 and §11 of the architecture specification.
+/// All fields are public as per §10.1 and §11 of the architecture specification
+/// (recorded §1.2 exception, D-10).
 #[derive(Debug, Clone, Default)]
 pub struct MediaMetadata {
     /// Track title
@@ -217,7 +229,9 @@ pub struct MediaMetadata {
 ///
 /// Contains the binary artwork data and its MIME type.
 /// CosmosPlayer does not handle artwork decoding or transformation (§10.2).
-#[derive(Debug, Clone)]
+///
+/// Public fields are a recorded §1.2 exception (D-10; §10.1, §11).
+#[derive(Clone)]
 pub struct ArtworkData {
     /// Binary artwork data
     pub data: Bytes,
@@ -225,15 +239,29 @@ pub struct ArtworkData {
     pub mime_type: Option<String>,
 }
 
+impl Debug for ArtworkData {
+    /// Formats the artwork without exposing its binary payload (§8.2 redaction).
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ArtworkData")
+            .field("data_len", &self.data.len())
+            .field("mime_type", &self.mime_type)
+            .finish()
+    }
+}
+
 /// Track identifier
 ///
 /// A simple string-based track ID for selecting tracks.
+///
+/// The public field is a recorded §1.2 exception (D-10; §11 shows it public).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TrackId(pub String);
 
 /// Media track information
 ///
 /// Represents a track available in a media source.
+///
+/// Public fields are a recorded §1.2 exception (D-10; §10.1, §11).
 #[derive(Debug, Clone)]
 pub struct MediaTrack {
     /// Track identifier
@@ -592,5 +620,52 @@ mod tests {
 
         assert_eq!(artwork.data.len(), 4);
         assert!(artwork.mime_type.is_none());
+    }
+
+    #[test]
+    fn test_media_source_debug_redacts_header_values() {
+        let location = MediaLocation::Url(Url::parse("https://example.com").unwrap());
+        let source = MediaSource::new(location)
+            .with_header("Authorization", "Bearer super-secret-token")
+            .unwrap()
+            .with_header("Cookie", "session=secret-cookie")
+            .unwrap();
+
+        let output = format!("{source:?}");
+        assert!(output.contains("MediaSource"));
+        assert!(output.contains("header_count: 2"));
+        assert!(!output.contains("super-secret-token"));
+        assert!(!output.contains("secret-cookie"));
+        assert!(!output.contains("Bearer"));
+        assert!(!output.contains("session="));
+    }
+
+    #[test]
+    fn test_artwork_data_debug_redacts_payload() {
+        let artwork = ArtworkData {
+            data: Bytes::from_static(b"UNIQUE_ARTWORK_PAYLOAD"),
+            mime_type: Some("image/png".to_string()),
+        };
+
+        let output = format!("{artwork:?}");
+        assert!(output.contains("ArtworkData"));
+        assert!(output.contains("data_len: 22"));
+        assert!(output.contains("image/png"));
+        assert!(!output.contains("UNIQUE_ARTWORK_PAYLOAD"));
+    }
+
+    #[test]
+    fn test_media_metadata_debug_redacts_artwork_payload() {
+        let metadata = MediaMetadata {
+            artwork_data: Some(ArtworkData {
+                data: Bytes::from_static(b"UNIQUE_ARTWORK_PAYLOAD"),
+                mime_type: None,
+            }),
+            ..Default::default()
+        };
+
+        let output = format!("{metadata:?}");
+        assert!(output.contains("data_len: 22"));
+        assert!(!output.contains("UNIQUE_ARTWORK_PAYLOAD"));
     }
 }

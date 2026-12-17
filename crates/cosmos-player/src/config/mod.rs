@@ -172,11 +172,19 @@ impl PlayerConfig {
     /// Returns `Ok(())` if all configuration values are valid.
     /// Returns `Err(PlayerCreationError::InvalidConfig)` if any value is invalid.
     ///
-    /// Validation rules (per §9.4):
-    /// - All `Duration` fields must be greater than `Duration::ZERO`
+    /// Validation rules (D-11; plan R-06):
+    /// - All `Duration` fields (`retry_delay`, `max_retry_delay`,
+    ///   `connect_timeout`, `read_timeout`, `attempt_timeout`,
+    ///   `operation_timeout`) must be greater than `Duration::ZERO`
     /// - `max_parallel_http_requests` must be greater than 0
     /// - `max_parallel_native_calls` must be greater than 0 (per §8.5)
     /// - `max_attempts` can be any `usize` (0 disables retry)
+    ///
+    /// Recorded conflict (D-11): §9.4 literally requires only timeout values
+    /// to be greater than zero and asks the error to indicate the problematic
+    /// parameter, while `PlayerCreationError::InvalidConfig` is a unit variant
+    /// in §8.2/§11. The stricter plan R-06 rule is kept and the error carries
+    /// no parameter detail.
     ///
     /// No auto-correction or default substitution is performed for invalid values.
     ///

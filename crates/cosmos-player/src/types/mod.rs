@@ -82,6 +82,8 @@ pub enum PropertyValue {
 /// `revision: 0` and `backend: None` per §7.5 (initial revision is 0).
 /// Capability fields are TBD per §7.5 — do not invent them.
 ///
+/// Fields are private with read-only getters (D-10, §1.2, §7.5).
+///
 /// See §7.5, §14.2 of the architecture specification.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerCapabilities {
@@ -89,9 +91,21 @@ pub struct PlayerCapabilities {
     ///
     /// The initial revision is 0; future revisions will be added as capabilities
     /// are finalized (per §7.5).
-    pub revision: u64,
+    revision: u64,
     /// Backend information (if available)
-    pub backend: Option<BackendInfo>,
+    backend: Option<BackendInfo>,
+}
+
+impl PlayerCapabilities {
+    /// Returns the capability revision number
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Returns backend information, if available
+    pub fn backend(&self) -> Option<&BackendInfo> {
+        self.backend.as_ref()
+    }
 }
 
 /// Capability status
@@ -129,6 +143,7 @@ pub enum UnknownReason {
 ///
 /// See §7.5 of the architecture specification.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum UnsupportedReason {
     /// Operation not supported by backend
     NotSupported,
@@ -143,8 +158,9 @@ pub enum UnsupportedReason {
 /// The field is private (D-06, §11) and there is no public constructor
 /// (D-08). Values are created internally by the backend machinery.
 ///
-/// There is no `Display` impl (D-09): `BackendId` is not externally
-/// constructible and the specification does not list one for it.
+/// There is no `Display` impl, public constructor, or accessor (D-09,
+/// D-12): `BackendId` is opaque in C0; external code can only compare a
+/// value obtained from `BackendInfo::id()` and format it with `Debug`.
 ///
 /// See §2.4 of the architecture specification.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -174,12 +190,12 @@ impl BackendInfo {
     }
 
     /// Returns the backend name
-    pub fn name(&self) -> &String {
+    pub fn name(&self) -> &str {
         &self.name
     }
 
     /// Returns the backend kind
-    pub fn kind(&self) -> &String {
+    pub fn kind(&self) -> &str {
         &self.kind
     }
 
@@ -191,19 +207,48 @@ impl BackendInfo {
 
 /// Backend version
 ///
+/// Fields are private with read-only getters (D-10, §1.2).
+///
 /// See §2.4 of the architecture specification.
 #[derive(Debug, Clone)]
 pub struct BackendVersion {
     /// Major version
-    pub major: u64,
+    major: u64,
     /// Minor version
-    pub minor: u64,
+    minor: u64,
     /// Patch version
-    pub patch: u64,
+    patch: u64,
     /// Prerelease version (optional)
-    pub prerelease: Option<String>,
+    prerelease: Option<String>,
     /// Build identifier (optional)
-    pub build_id: Option<String>,
+    build_id: Option<String>,
+}
+
+impl BackendVersion {
+    /// Returns the major version
+    pub fn major(&self) -> u64 {
+        self.major
+    }
+
+    /// Returns the minor version
+    pub fn minor(&self) -> u64 {
+        self.minor
+    }
+
+    /// Returns the patch version
+    pub fn patch(&self) -> u64 {
+        self.patch
+    }
+
+    /// Returns the prerelease version, if any
+    pub fn prerelease(&self) -> Option<&str> {
+        self.prerelease.as_deref()
+    }
+
+    /// Returns the build identifier, if any
+    pub fn build_id(&self) -> Option<&str> {
+        self.build_id.as_deref()
+    }
 }
 
 /// Player events emitted by the player
@@ -359,8 +404,8 @@ mod tests {
     #[test]
     fn test_player_capabilities_default() {
         let caps = PlayerCapabilities::default();
-        assert_eq!(caps.revision, 0);
-        assert!(caps.backend.is_none());
+        assert_eq!(caps.revision(), 0);
+        assert!(caps.backend().is_none());
     }
 
     #[test]
@@ -410,7 +455,12 @@ mod tests {
 
         assert_eq!(info.name(), "Decoder Backend");
         assert_eq!(info.kind(), "decoder");
-        assert_eq!(info.version().major, 1);
+        let version = info.version();
+        assert_eq!(version.major(), 1);
+        assert_eq!(version.minor(), 2);
+        assert_eq!(version.patch(), 3);
+        assert_eq!(version.prerelease(), Some("beta"));
+        assert_eq!(version.build_id(), Some("abc123"));
     }
 
     #[test]
@@ -428,6 +478,19 @@ mod tests {
             is_default: true,
         }]);
         let _ = PlayerEvent::CapabilitiesChanged(PlayerCapabilities::default());
+    }
+
+    #[test]
+    fn test_player_event_debug_redacts_source_headers() {
+        let location = MediaLocation::Url(url::Url::parse("https://example.com/file.mp3").unwrap());
+        let source = MediaSource::new(location)
+            .with_header("Authorization", "Bearer super-secret-token")
+            .unwrap();
+        let event = PlayerEvent::SourceChanged(source);
+
+        let output = format!("{event:?}");
+        assert!(output.contains("SourceChanged"));
+        assert!(!output.contains("super-secret-token"));
     }
 
     #[test]

@@ -1,0 +1,9 @@
+error[E0451]: fields `max_attempts`, `retry_delay`, `max_retry_delay`, `connect_timeout`, `read_timeout`, `attempt_timeout`, `operation_timeout`, `max_parallel_http_requests` and `max_parallel_native_calls` of struct `PlayerConfig` are private
+ --> tests/ui/player_config_not_constructible.rs:6:9
+  |
+5 |     let config = cosmos_player::PlayerConfig {
+  |                  --------------------------- in this type
+6 |         max_attempts: 5,
+  |         ^^^^^^^^^^^^^^^ private field
+7 |         ..Default::default()
+  |           ^^^^^^^^^^^^^^^^^^ fields `retry_delay`, `max_retry_delay`, `connect_timeout`, `read_timeout`, `attempt_timeout`, `operation_timeout`, `max_parallel_http_requests` and `max_parallel_native_calls` are private

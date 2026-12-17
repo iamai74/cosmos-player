@@ -12,6 +12,9 @@ use std::sync::Arc;
 /// `Player` satisfies `Send + Sync`, guaranteed by synchronized internal state,
 /// not by `unsafe` (§2.2).
 pub struct Player {
+    // C1 handoff: remove this `#[expect(dead_code)]` when `Player::new` or
+    // other C1 code first reads `inner`; an unfulfilled expectation fails
+    // `-D warnings` builds.
     #[expect(dead_code)]
     inner: Arc<crate::player::PlayerInner>,
 }

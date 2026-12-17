@@ -50,13 +50,15 @@ fn public_exports_are_nameable_externally() {
     let _ = PlayerState::Idle;
     let _ = PlayerProperty::State;
     let _ = PropertyValue::State(PlayerState::Idle);
-    let _ = PlayerCapabilities::default();
+    let caps = PlayerCapabilities::default();
+    assert_eq!(caps.revision(), 0);
+    assert!(caps.backend().is_none());
     let _ = CapabilityStatus::Supported;
     let _ = CapabilityStatus::Unsupported(UnsupportedReason::NotSupported);
     let _ = UnknownReason::NotYetInitialized;
-    // BackendId has a private field and no public constructor (D-06 / D-08);
-    // BackendInfo fields are private with read-only getters (D-08).
-    // Name references only.
+    // BackendId is opaque with a private field and no public constructor or
+    // accessor (D-06 / D-12); BackendInfo and BackendVersion have private
+    // fields with read-only getters (D-08 / D-10).
     assert_send_sync::<BackendId>();
     assert_send_sync::<BackendInfo>();
     assert_send_sync::<BackendVersion>();
@@ -88,10 +90,35 @@ fn public_exports_are_nameable_externally() {
 
     assert_send_sync::<OperationId>();
     // OperationId: Display is kept (D-09) for operation correlation in
-    // logs and events. BackendId has no Display impl (D-09).
+    // logs and events. BackendId has no Display impl (D-09, D-12).
     assert_display::<OperationId>();
     assert_send_sync::<OperationHandle>();
     assert_send_sync::<PropertySubscription>();
     assert_send_sync::<EventSubscription>();
     assert_send_sync::<SubscriptionError>();
+}
+
+// Compile-only external getter checks for types that have no public
+// constructor in C0 (D-08, D-10). The functions are referenced by tests so
+// the signatures are checked across the crate boundary without constructing
+// a value.
+fn backend_info_getters_compile(info: &BackendInfo) -> (usize, usize) {
+    let _ = info.id();
+    let _ = info.version();
+    (info.name().len() + info.kind().len(), 2)
+}
+
+fn backend_version_getters_compile(version: &BackendVersion) -> (u64, usize) {
+    let _ = version.major();
+    let _ = version.minor();
+    let _ = version.patch();
+    let _ = version.prerelease();
+    let _ = version.build_id();
+    (version.major(), 3)
+}
+
+#[test]
+fn backend_getter_signatures_compile_externally() {
+    let _info_getters: fn(&BackendInfo) -> (usize, usize) = backend_info_getters_compile;
+    let _version_getters: fn(&BackendVersion) -> (u64, usize) = backend_version_getters_compile;
 }

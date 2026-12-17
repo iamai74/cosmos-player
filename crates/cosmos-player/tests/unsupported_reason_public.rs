@@ -21,3 +21,19 @@ fn unsupported_reason_is_nameable_from_external_crate() {
     let status = CapabilityStatus::Unsupported(UnsupportedReason::Format);
     assert!(matches!(status, CapabilityStatus::Unsupported(_)));
 }
+
+#[test]
+fn unsupported_reason_matches_externally_with_wildcard() {
+    fn describe(reason: UnsupportedReason) -> &'static str {
+        match reason {
+            UnsupportedReason::NotSupported => "not supported",
+            UnsupportedReason::Platform => "platform",
+            UnsupportedReason::Format => "format",
+            _ => "other",
+        }
+    }
+
+    assert_eq!(describe(UnsupportedReason::NotSupported), "not supported");
+    assert_eq!(describe(UnsupportedReason::Platform), "platform");
+    assert_eq!(describe(UnsupportedReason::Format), "format");
+}

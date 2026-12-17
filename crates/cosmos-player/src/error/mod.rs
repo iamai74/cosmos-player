@@ -80,6 +80,10 @@ impl Error for CommandError {}
 ///
 /// These errors are distinct from `CommandError` and `PlayerError`.
 /// See §8.2 and §11 of the architecture specification.
+///
+/// Recorded conflict (D-11): §9.4 asks an invalid-configuration error to
+/// indicate the problematic parameter, but the §8.2/§11 error shape has only
+/// the unit `InvalidConfig` variant; no parameter detail is carried in C0.
 #[derive(Debug, PartialEq)]
 #[non_exhaustive]
 pub enum PlayerCreationError {

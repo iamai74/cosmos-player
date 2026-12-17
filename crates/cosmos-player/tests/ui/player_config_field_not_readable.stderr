@@ -1,0 +1,5 @@
+error[E0616]: field `max_attempts` of struct `PlayerConfig` is private
+ --> tests/ui/player_config_field_not_readable.rs:5:12
+  |
+5 |     config.max_attempts
+  |            ^^^^^^^^^^^^ private field

@@ -1,0 +1,18 @@
+error[E0004]: non-exhaustive patterns: `_` not covered
+ --> tests/ui/unsupported_reason_non_exhaustive.rs:5:19
+  |
+5 |     let _ = match reason {
+  |                   ^^^^^^ pattern `_` not covered
+  |
+note: `UnsupportedReason` defined here
+ --> src/types/mod.rs
+  |
+  | pub enum UnsupportedReason {
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: the matched value is of type `UnsupportedReason`
+  = note: `UnsupportedReason` is marked as non-exhaustive, so a wildcard `_` is necessary to match exhaustively
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+  |
+8 ~         cosmos_player::UnsupportedReason::Format => {},
+9 +         _ => todo!()
+  |
