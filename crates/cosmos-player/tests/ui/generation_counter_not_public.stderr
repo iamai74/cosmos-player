@@ -1,0 +1,5 @@
+error[E0425]: cannot find type `GenerationCounter` in crate `cosmos_player`
+ --> tests/ui/generation_counter_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::GenerationCounter>();
+  |                                                   ^^^^^^^^^^^^^^^^^ not found in `cosmos_player`

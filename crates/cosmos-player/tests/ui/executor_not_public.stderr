@@ -1,0 +1,5 @@
+error[E0433]: cannot find `executor` in `cosmos_player`
+ --> tests/ui/executor_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::executor::ControlExecutor>();
+  |                                                   ^^^^^^^^ could not find `executor` in `cosmos_player`

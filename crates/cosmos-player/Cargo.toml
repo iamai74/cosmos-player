@@ -6,9 +6,18 @@ description = "Cross-platform media playback engine"
 license = "MIT"
 
 [dependencies]
+# url crate for MediaLocation::Url (URL parsing and validation)
+url = "2"
+# bytes crate for ArtworkData::data (binary data container)
+bytes = "1"
+# uuid crate (v4 feature) for OperationId: the standard library has no UUID
+# type, and the spec (§8.2, §11) requires OperationId to be a UUID v4.
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+# trybuild: compile-fail tests prove internal types are not nameable and
+# subscriptions are !Clone (D-07, R-08). Dev-only; no runtime or public API impact.
+trybuild = "1"
 
 [lints]
 workspace = true
-
-[features]
-default = []

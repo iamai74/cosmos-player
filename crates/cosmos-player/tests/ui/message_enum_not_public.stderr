@@ -1,0 +1,5 @@
+error[E0425]: cannot find type `PlayerMessage` in crate `cosmos_player`
+ --> tests/ui/message_enum_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::PlayerMessage>();
+  |                                                   ^^^^^^^^^^^^^ not found in `cosmos_player`

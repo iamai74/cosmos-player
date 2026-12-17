@@ -1,0 +1,16 @@
+error[E0423]: cannot initialize a tuple struct which contains private fields
+ --> tests/ui/backend_id_field_not_public.rs:4:29
+  |
+4 |     let id = cosmos_player::BackendId("test".to_string());
+  |                             ^^^^^^^^^
+  |
+  = note: a struct named `cosmos_player::BackendId` exists in another namespace
+note: constructor is not visible here due to private fields
+ --> src/types/mod.rs
+  |
+  | pub struct BackendId(String);
+  |                      ^^^^^^ private field
+help: you might have meant to use the `new` associated function
+  |
+4 |     let id = cosmos_player::BackendId::new("test".to_string());
+  |                                      +++++

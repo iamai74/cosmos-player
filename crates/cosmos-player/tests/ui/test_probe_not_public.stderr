@@ -1,0 +1,5 @@
+error[E0425]: cannot find type `TestProbe` in crate `cosmos_player`
+ --> tests/ui/test_probe_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::TestProbe>();
+  |                                                   ^^^^^^^^^ not found in `cosmos_player`

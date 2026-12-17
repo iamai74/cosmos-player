@@ -1,0 +1,15 @@
+error[E0425]: cannot find type `Backend` in crate `cosmos_player`
+ --> tests/ui/backend_trait_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::Backend>();
+  |                                                   ^^^^^^^ not found in `cosmos_player`
+  |
+note: similarly named struct `BackendId` defined here
+ --> src/types/mod.rs
+  |
+  | pub struct BackendId(String);
+  | ^^^^^^^^^^^^^^^^^^^^
+help: a struct with a similar name exists
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::BackendId>();
+  |                                                          ++

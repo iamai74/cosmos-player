@@ -1,0 +1,13 @@
+error[E0603]: module `player` is private
+ --> tests/ui/player_inner_not_public.rs:2:51
+  |
+2 |     let _ = core::any::type_name::<cosmos_player::player::PlayerInner>();
+  |                                                   ^^^^^^  ----------- struct `PlayerInner` is not publicly re-exported
+  |                                                   |
+  |                                                   private module
+  |
+note: the module `player` is defined here
+ --> src/lib.rs
+  |
+  | mod player;
+  | ^^^^^^^^^^
