@@ -8,7 +8,9 @@
 //! generation counters) remain private and are never re-exported
 //! (§2.1, §17 of the architecture specification).
 
+mod admission;
 mod config;
+mod control;
 mod error;
 mod operations;
 mod player;
