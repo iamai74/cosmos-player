@@ -25,47 +25,55 @@ pub struct PlayerConfig {
     ///
     /// Default: 3
     /// Value of 0 disables retry behavior.
-    max_attempts: usize,
+    pub(crate) max_attempts: usize,
 
     /// Delay between retry attempts.
     ///
     /// Default: 1 second
-    retry_delay: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) retry_delay: Duration,
 
     /// Maximum delay between retry attempts.
     ///
     /// Default: 30 seconds
-    max_retry_delay: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) max_retry_delay: Duration,
 
     /// Timeout for connection establishment.
     ///
     /// Default: 10 seconds
-    connect_timeout: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) connect_timeout: Duration,
 
     /// Timeout for reading data from a connection.
     ///
     /// Default: 30 seconds
-    read_timeout: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) read_timeout: Duration,
 
     /// Timeout for individual attempt execution.
     ///
     /// Default: 120 seconds
-    attempt_timeout: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) attempt_timeout: Duration,
 
     /// Timeout for the entire operation.
     ///
     /// Default: 300 seconds
-    operation_timeout: Duration,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) operation_timeout: Duration,
 
     /// Maximum number of parallel HTTP requests allowed.
     ///
     /// Default: 8
-    max_parallel_http_requests: usize,
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) max_parallel_http_requests: usize,
 
     /// Maximum number of parallel native calls allowed.
     ///
-    /// Default: 4 (must be strictly greater than zero)
-    max_parallel_native_calls: usize,
+    /// Default: 4 (must be strictly greater than zero per §8.5)
+    /// Value must be greater than zero; rejected with validation error if zero.
+    pub(crate) max_parallel_native_calls: usize,
 }
 
 impl Default for PlayerConfig {
@@ -165,6 +173,15 @@ impl PlayerConfig {
     pub fn with_max_parallel_native_calls(mut self, value: usize) -> Self {
         self.max_parallel_native_calls = value;
         self
+    }
+
+    /// Returns the maximum number of parallel native calls allowed.
+    ///
+    /// This is a `pub(crate)` accessor for internal use by `PlayerInner::new()`
+    /// to create the `AdmissionGate` with the correct limit (§9.4, §8.5).
+    #[allow(dead_code)]
+    pub(crate) fn max_parallel_native_calls(&self) -> usize {
+        self.max_parallel_native_calls
     }
 
     /// Validates the configuration for player creation.

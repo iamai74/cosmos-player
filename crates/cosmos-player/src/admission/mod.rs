@@ -37,7 +37,7 @@ pub(crate) enum AdmissionOutcome {
 /// is dropped; dropping the permit releases the slot (§8.5).
 ///
 /// Not `Clone`: a slot has a single owner.
-#[allow(dead_code)]
+#[derive(Debug)]
 pub(crate) struct AdmissionPermit {
     gate: Arc<AdmissionGate>,
 }
@@ -52,7 +52,7 @@ impl Drop for AdmissionPermit {
 ///
 /// `tx` is `Some` while the waiter is live; it is set to `None` when the
 /// holder drops its `AdmissionSlot`, marking the waiter as cancelled.
-#[allow(dead_code)]
+#[derive(Debug)]
 struct Waiter {
     id: u64,
     tx: Option<mpsc::Sender<()>>,
@@ -67,7 +67,7 @@ struct Waiter {
 ///
 /// `Send` but not `Sync`: the wait receiver is not shareable across
 /// threads.
-#[allow(dead_code)]
+#[derive(Debug)]
 pub(crate) struct AdmissionSlot {
     id: u64,
     rx: mpsc::Receiver<()>,
@@ -104,13 +104,14 @@ impl AdmissionSlot {
 /// bounded FIFO wait queue (capacity `MAX_WAITERS`) instead of being
 /// rejected; the call is rejected synchronously only when the queue is
 /// full.
-#[allow(dead_code)]
+#[derive(Debug)]
 pub(crate) struct AdmissionGate {
     limit: usize,
     state: Mutex<GateState>,
 }
 
 #[allow(dead_code)]
+#[derive(Debug)]
 struct GateState {
     in_use: usize,
     next_waiter_id: u64,

@@ -17,6 +17,9 @@ mod player;
 mod source;
 mod types;
 
+#[cfg(test)]
+mod c1_lifecycle;
+
 // Re-exports for the approved public API surface (C0-ImplementationPlan §6.1).
 //
 // The metadata/track types are declared in the `source` module (not `types`),

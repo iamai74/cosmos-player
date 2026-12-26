@@ -162,6 +162,17 @@ impl OperationRegistry {
         self.operations.lock().unwrap().remove(&op_id)
     }
 
+    /// Cancels all registered operations.
+    ///
+    /// Removes all entries from the registry. Admission permits are tracked
+    /// and released by `ControlExecutor` (C1-task-06); this registry does not
+    /// hold permits itself.
+    ///
+    /// This is used by `Player::shutdown()` to cancel pending operations.
+    pub(crate) fn cancel_all(&self) {
+        self.operations.lock().unwrap().clear();
+    }
+
     /// Returns the current status of an operation, or `None` if not found.
     ///
     /// # Panics
@@ -183,10 +194,15 @@ impl OperationRegistry {
 ///
 /// Atomic-only; no locks are used. `Send + Sync` because `AtomicBool` is
 /// `Send + Sync`.
-#[allow(dead_code)]
+#[derive(Debug)]
 pub(crate) struct LifecycleGate {
     shutdown: AtomicBool,
 }
+
+// NOTE: `LifecycleGate` is intentionally not `Clone`. A terminal gate must be
+// shared, not copied: cloning it would produce an independent gate and the
+// control executor would never observe a shutdown initiated elsewhere. Share it
+// behind an `Arc<LifecycleGate>` instead (§2.2, §2.3).
 
 #[allow(dead_code)]
 impl LifecycleGate {
@@ -225,9 +241,10 @@ impl LifecycleGate {
 /// commands can be rejected after shutdown. Shares the `AdmissionGate` to
 /// enforce concurrency limits and track permits for release on operation
 /// completion (§8.5).
-#[allow(dead_code)]
+#[derive(Debug)]
 pub(crate) struct ControlExecutor {
     tx: mpsc::Sender<ControlCommand>,
+    #[allow(dead_code)]
     handle: Mutex<Option<JoinHandle<Vec<OperationId>>>>,
     lifecycle: Arc<LifecycleGate>,
     admission: Arc<AdmissionGate>,
@@ -390,12 +407,30 @@ impl ControlExecutor {
         }
     }
 
-    /// Signals the executor thread to exit.
+    /// Signals the executor thread to exit and cancels all pending operations.
     ///
     /// Sends the `Shutdown` command; send failures (thread already exited)
-    /// are ignored, so repeated calls are safe.
+    /// are ignored, so repeated calls are safe. Also cancels all pending
+    /// operations by clearing the operation registry and releasing permits.
+    ///
+    /// Idempotent: can be called multiple times safely without side effects
+    /// after the first call.
     pub(crate) fn shutdown(&self) {
+        // Send shutdown command to executor thread (ignoring send errors)
         let _ = self.tx.send(ControlCommand::Shutdown);
+        // Cancel all pending operations and release permits
+        self.cancel_all();
+    }
+
+    /// Cancels all pending operations.
+    ///
+    /// Removes all entries from the operation registry, releasing any associated
+    /// admission permits stored during command submission (C1-task-06).
+    fn cancel_all(&self) {
+        let mut ops = self.registry.lock().unwrap();
+        for (_, _permit) in ops.drain() {
+            // Permit is dropped and released here
+        }
     }
 
     /// Sends a command to the executor thread, preserving FIFO order.
@@ -408,6 +443,27 @@ impl ControlExecutor {
             Ok(_) => Ok(()),
             Err(_) => Err(()),
         }
+    }
+}
+
+#[cfg(test)]
+impl ControlExecutor {
+    /// Takes the executor thread's join handle, replacing it with `None`.
+    ///
+    /// Test-only: lets a test verify via `JoinHandle` that the executor
+    /// thread exited (C1-task-10 acceptance criteria).
+    pub(crate) fn take_join_handle(&self) -> Option<JoinHandle<Vec<OperationId>>> {
+        self.handle.lock().unwrap().take()
+    }
+
+    /// Returns the number of pending operations currently tracked by this
+    /// executor (one entry per admitted command, each holding an admission
+    /// permit).
+    ///
+    /// Test-only: lets a test verify the executor registry is empty after
+    /// shutdown (C1-task-10 acceptance criteria).
+    pub(crate) fn pending_operation_count(&self) -> usize {
+        self.registry.lock().unwrap().len()
     }
 }
 
